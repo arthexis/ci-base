@@ -24,7 +24,7 @@ The templates intentionally favor independent workflows so required GitHub statu
 
 The default required test matrix is Python 3.11 and 3.12, matching current
 appliance and collector runtime families. Quality, package and clean-install
-checks use Python 3.12. Newer Python 3.13 and 3.14 are available in the
+checks use Python 3.12. Python 3.14 remains available in the
 manual-only exploratory compatibility workflow, which must not be registered
 as a required status check. A project that deploys a different runtime should
 customize the local required matrix and the tooling version rather than

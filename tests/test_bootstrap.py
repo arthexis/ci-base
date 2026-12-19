@@ -38,7 +38,8 @@ def test_runtime_defaults():
         optional = (workflows / "python-forward-compatibility.yml").read_text()
         assert "workflow_dispatch:" in optional
         assert "pull_request:" not in optional and "push:" not in optional
-        assert "python-version: ['3.13', '3.14']" in optional
+        assert "python-version: ['3.14']" in optional
+        assert "'3.13'" not in optional
 
 
 def test_runtime_override():
@@ -53,7 +54,7 @@ def test_runtime_override():
             assert "python-version: '3.11'" in (workflows / name).read_text()
         assert "python-version: ['3.11']" in (workflows / "python-compatibility.yml").read_text()
         assert "requires-python = \">=3.11\"" in (target / "pyproject.toml").read_text()
-        assert "python-version: ['3.13', '3.14']" in (workflows / "python-forward-compatibility.yml").read_text()
+        assert "python-version: ['3.14']" in (workflows / "python-forward-compatibility.yml").read_text()
 
 
 def test_invalid_runtime_policy_does_not_create_project():
