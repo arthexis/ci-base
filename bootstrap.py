@@ -10,9 +10,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 NAME = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+PYTHON_MINOR = re.compile(r"3\.[1-9][0-9]*")
+DEFAULT_PYTHON_VERSION = "3.12"
+DEFAULT_TEST_PYTHON_VERSIONS = ("3.11", "3.12")
 
 
-def initialize(target: Path, name: str, *, ansible: bool = False, profile: str | None = None) -> None:
+def _validate_python_versions(python_version: str, test_python_versions: tuple[str, ...]) -> None:
+    if not test_python_versions:
+        raise ValueError("at least one required test Python version is needed")
+    for version in (python_version, *test_python_versions):
+        if not PYTHON_MINOR.fullmatch(version) or int(version.split(".")[1]) < 11:
+            raise ValueError("Python versions must be minor versions >= 3.11 for the generated project")
+    if len(set(test_python_versions)) != len(test_python_versions):
+        raise ValueError("required test Python versions must be unique")
+
+
+def initialize(
+    target: Path,
+    name: str,
+    *,
+    ansible: bool = False,
+    profile: str | None = None,
+    python_version: str = DEFAULT_PYTHON_VERSION,
+    test_python_versions: tuple[str, ...] = DEFAULT_TEST_PYTHON_VERSIONS,
+) -> None:
+    _validate_python_versions(python_version, test_python_versions)
     if profile is not None:
         if profile not in ('python-library', 'python-service', 'ansible-service'):
             raise ValueError('unsupported profile')
@@ -44,7 +66,16 @@ def initialize(target: Path, name: str, *, ansible: bool = False, profile: str |
     for workflow in sorted((ROOT / "templates" / "workflows").glob("*.yml")):
         if workflow.name == "ansible.yml" and not ansible:
             continue
-        shutil.copy2(workflow, workflows / workflow.name)
+        source = workflow.read_text(encoding="utf-8")
+        source = source.replace(
+            f"python-version: '{DEFAULT_PYTHON_VERSION}'", f"python-version: '{python_version}'"
+        )
+        if workflow.name == "python-compatibility.yml":
+            source = source.replace(
+                f"python-version: {list(DEFAULT_TEST_PYTHON_VERSIONS)}",
+                f"python-version: {list(test_python_versions)}",
+            )
+        (workflows / workflow.name).write_text(source, encoding="utf-8")
     if profile in ("python-service", "ansible-service"):
         service = target / "src" / package / "__main__.py"
         service.write_text('def main():\n    print("Service starter: replace with application entrypoint")\n\nif __name__ == "__main__":\n    main()\n')
@@ -67,9 +98,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="output directory (default: ./<name>)")
     parser.add_argument("--ansible", action="store_true", help="legacy alias for --profile ansible-service")
     parser.add_argument("--profile", choices=("python-library", "python-service", "ansible-service"), default=None)
+    parser.add_argument(
+        "--python-version", default=DEFAULT_PYTHON_VERSION, help="tooling Python minor version"
+    )
+    parser.add_argument(
+        "--test-python-versions", nargs="+", default=DEFAULT_TEST_PYTHON_VERSIONS,
+        help="required test Python minor versions (default: 3.11 3.12)",
+    )
     args = parser.parse_args(argv)
     try:
-        initialize((args.output or Path(args.name)).resolve(), args.name, ansible=args.ansible, profile=args.profile)
+        initialize(
+            (args.output or Path(args.name)).resolve(),
+            args.name,
+            ansible=args.ansible,
+            profile=args.profile,
+            python_version=args.python_version,
+            test_python_versions=tuple(args.test_python_versions),
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Created {args.name} in {(args.output or Path(args.name)).resolve()}")

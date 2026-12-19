@@ -17,6 +17,7 @@ class CheckResult:
 TEMPLATE_WORKFLOWS = (
     "quality.yml",
     "python-compatibility.yml",
+    "python-forward-compatibility.yml",
     "package.yml",
     "clean-install.yml",
 )
