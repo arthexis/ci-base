@@ -134,3 +134,28 @@ names (`exercise-reusable-ci / python / Quality`,
 calling another repository's workflows. The separate bootstrap validation
 job exercises the generated Ansible starter. This mirrors the local validation
 pattern used by CSMS and GWay Remote, rather than relying on reusable CI.
+
+### PR-only validation and manual deployment
+
+A push to main or the default branch must never start secondary CI or
+deployment, even with path filters or conditional jobs. Use PR validation,
+local workflow calls and explicit manual dispatch for operations.
+
+Run the trusted CI Base checker with PyYAML 6.0.3 installed:
+
+```console
+python -I check_triggers.py . --repo arthexis/ci-base --templates
+python -I check_triggers.py ../consumer --repo owner/consumer --default-branch trunk
+```
+
+Supply repository identity and default branch from trusted metadata. Run a
+reviewed, pinned copy outside consumer control. Only CI Base maintains the
+empty v1 EXCEPTIONS tuple. Any future entry requires an exact repository,
+workflow path and name, push event and branch, reason, central review PR and
+expiry date. No consumer configuration grants exceptions.
+
+The required Quality job checks both live workflows and templates. A blocked
+entry point covers every downstream job and reusable call. Unsupported globs,
+aliases and indirect events such as workflow_run or repository_dispatch
+fail as unverified. The checker does not prove who invoked workflow_dispatch
+or inspect external callers, scripts, webhooks or runtime deployment behavior.
