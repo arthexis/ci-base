@@ -159,3 +159,27 @@ entry point covers every downstream job and reusable call. Unsupported globs,
 aliases and indirect events such as workflow_run or repository_dispatch
 fail as unverified. The checker does not prove who invoked workflow_dispatch
 or inspect external callers, scripts, webhooks or runtime deployment behavior.
+
+## Optional CI performance and shared artifacts
+
+Use [the prepare/fan-out/join pattern](templates/optional/parallel-ci.md) when
+job timings justify parallel work. It remains opt-in; generated projects
+do not acquire extra jobs or cross-repository runtime calls.
+
+To analyze a completed GitHub Actions run, export its jobs JSON (including
+all pages of one attempt), then run the local reporting tool:
+
+```sh
+gh api --paginate --slurp 'repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100&filter=latest' > jobs.json
+python ci_timing.py jobs.json
+```
+
+The report includes the observed span from first job start to last finish,
+aggregate runner-seconds, average overlapping jobs and ranked job/step
+durations. It excludes skipped jobs and marks incomplete reports. These
+are measured timings, not a proof of the dependency DAG or queue time.
+
+`artifact_manifest.py` is a copyable, standard-library helper for verifying
+an exact local artifact file inventory against SHA-256 digests and an
+expected Git revision. It does not authenticate the artifact's producer,
+publish, execute or contact a remote service.

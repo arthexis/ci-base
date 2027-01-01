@@ -18,7 +18,7 @@ jobs:
           python-version: '3.13'
       - name: Validate Python source
         run: |
-          python -m compileall -q bootstrap.py deployment_audit.py audit.py .ci tests
+          python -m compileall -q bootstrap.py deployment_audit.py audit.py ci_timing.py artifact_manifest.py .ci tests
           python -m pip install pytest PyYAML==6.0.3
           python -I check_triggers.py . --repo arthexis/ci-base --templates
           python -m pytest -q tests
