@@ -11,13 +11,38 @@ This keeps CI execution, permissions, tokens, failures, and repository-specific 
 The canonical workflow templates live in `templates/workflows/`:
 
 - `quality.yml` — Ruff lint and format checks
-- `python-compatibility.yml` — test matrix and compatibility aggregate
+- `python-compatibility.yml` — required runtime test matrix and compatibility aggregate
+- `python-forward-compatibility.yml` — manual-only exploratory compatibility matrix
 - `package.yml` — build distributions and verify wheel installation
 - `clean-install.yml` — independent clean-install smoke check
 
 Copy them into a consumer repository rather than referencing this repository at runtime. Projects are expected to customize commands, supported Python versions, extras, services, and smoke checks as needed.
 
 The templates intentionally favor independent workflows so required GitHub status checks remain explicit and repository-local.
+
+### Python runtime policy
+
+The default required test matrix is Python 3.11 and 3.12, matching current
+appliance and collector runtime families. Quality, package and clean-install
+checks use Python 3.12. Python 3.14 remains available in the
+manual-only exploratory compatibility workflow, which must not be registered
+as a required status check. A project that deploys a different runtime should
+customize the local required matrix and the tooling version rather than
+changing repository-wide defaults or package support metadata silently.
+
+Set the generator's `--python-version` for tooling and
+`--test-python-versions` for the required runtime matrix. For example, an
+appliance-only project can use:
+
+```sh
+python bootstrap.py my-service --profile python-service --python-version 3.11 --test-python-versions 3.11
+```
+
+These options configure generated workflow files, not `requires-python`; the
+generated package retains its minimum Python 3.11 contract. Customize both
+local test workflows when changing project-specific installation or test
+commands. Historical consumers of the `v1` reusable workflows must migrate
+deliberately to repository-local workflows; this change does not retag `v1`.
 
 ## Optional divergence audit
 
